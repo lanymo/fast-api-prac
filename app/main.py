@@ -1,5 +1,7 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
+from datetime import date
+from typing import Optional
 
 from app.week2.practice1 import router as practice1_router
 from app.week2.practice2 import router as practice2_router
@@ -7,67 +9,54 @@ from app.week2.practice3 import router as practice3_router
 
 app = FastAPI() # 앱 생성
 
-# items = ['apple', 'banana', 'cherry']
+travel_memos = []
+next_id = 1
+
+class TravelMemoCreate(BaseModel):
+    title: str
+    content: str
+    location: str
+    country: str
+    travel_date: date
+    image_url: Optional[str] = None
 
 
-# # 등록 순서로 우선순위 가짐
+@app.post("/travel_memos")
+def create_memo(payload: TravelMemoCreate):
+    global next_id
+    memo = {'id': next_id, **payload.model_dump()}
+    travel_memos.append(memo)
+    next_id += 1
+    return memo
 
-# @app.get("/") # 해당 path -> 요청 -> 받을 수 있도록 준비
-# async def root():
-#     return {"message": "Hello World"}
-
-# # get 실습
-
-# def search_item(q: str):
-#     for item in items:
-#         if item == q:
-#             return {"result": "OK"}
-#     return {"result": "Not OK"}
-
-# def get_items():
-#     return {"items": items}
-
-# @app.get('/items')
-# async def _items(q: str|None = None):
-#     if q is not None:
-#         return search_item(q)
-#     return get_items()
-
-# @app.get("/items/{item_id}")
-# async def read_item(item_id: int):
-#     if item_id < 0 or item_id >= len(items):
-#         return {"error": "Item not found"}
-#     return {"item": items[item_id]}
+def filter_by_country(memos: list, country: str):
+    return [m for m in memos if m.get("country") == country]
+def filter_by_location(memos: list, location: str):
+    return [m for m in memos if m.get("location") == location]
+def filter_by_date_range(memos: list, date_from: date, date_to: date):
+    return [m for m in memos if date_from <= m.get("travel_date") <= date_to] 
 
 
-# Post 실습
-items = [
-    {'id': 1, 'data':'apple'},
-    {'id': 2, 'data':'banana'},
-    {'id': 3, 'data':'cherry'}
-]
-class ItemCreate(BaseModel):
-    data: str
+@app.get("/travel_memos")
+async def get_memos(country: str | None = None,
+                    location: str | None = None,
+                    date_from: date | None = None,
+                    date_to: date | None = None):
+    results = travel_memos
+    if country:
+        results = filter_by_country(results, country)
+    if location:
+        results = filter_by_location(results, location)
+    if date_from and date_to:
+        results = filter_by_date_range(results, date_from, date_to)
+    return results 
 
-@app.post(path="/items")
-def create_memo(payload: ItemCreate):
-    item = {'id': len(items)+1, **payload.model_dump()}
-    items.append(item)
-    return item
-
-@app.post("/items/{item}") # items/1 
-async def create_item(item: str):
-    return {"item": item}
-
-# 상태 코드 -> 에러 처리
-
-@app.get("/items/{item_id}")
-def get_item_by_id(item_id: int):
-    for item in items:
-        if item.get('id') == item_id:
-            return item
-    raise HTTPException(status_code = 404, detail = "item not found")
-
+@app.get("/travel_memos/{memo_id}")
+async def get_memo_by_id(memo_id: int):
+    for memo in travel_memos:
+        if memo.get('id') == memo_id:
+            return memo
+    raise HTTPException(status_code = 404, detail = "Not Found")
 
 
 app.include_router(practice1_router)
