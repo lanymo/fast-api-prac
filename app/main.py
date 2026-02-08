@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.memo_router import memo_router
+from app.memos.router import router as memo_router
 
 app = FastAPI() # 앱 생성
 
