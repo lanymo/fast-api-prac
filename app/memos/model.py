@@ -8,9 +8,9 @@ if TYPE_CHECKING: # 순환 import 방지
 
 class Memo(SQLModel, table = True):
     id: Optional[int] = Field(default = None, primary_key = True)
-    title: str = Field(..., min_length=1, example="스페인 여행 1일차")
-    content: str = Field(..., example="day 01 - short memo")
-    location: str = Field(..., example="Granada, alhambra palace")
+    title: str
+    content: str
+    location: str
     country: Optional[str] = None
     travel_date: date
     image_url: Optional[str] = None
